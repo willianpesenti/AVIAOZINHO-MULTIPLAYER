@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "willianpesenti@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      let requiredFields = ['uid', 'email', 'balance', 'role', 'isApproved'];
+      return data.keys().hasAll(requiredFields) &&
+             data.uid is string &&
+             data.email is string &&
+             data.balance is number &&
+             data.role in ['admin', 'player'] &&
+             data.isApproved is bool &&
+             (!('titles' in data) || data.titles is int) &&
+             (!('photoURL' in data) || data.photoURL is string);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow list: if isAuthenticated();
+      
+      allow create: if isAuthenticated() && 
+                      request.auth.uid == userId && 
+                      isValidUser(request.resource.data) &&
+                      request.resource.data.role == 'player' &&
+                      request.resource.data.isApproved == false;
+
+      allow update: if isAdmin() || (
+        isOwner(userId) && 
+        isValidUser(request.resource.data) &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.isApproved == resource.data.isApproved &&
+        resource.data.isApproved == true &&
+        (!('titles' in request.resource.data) || request.resource.data.titles == resource.data.titles)
+      );
+    }
+
+    match /config/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /rankings/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+  }
+}

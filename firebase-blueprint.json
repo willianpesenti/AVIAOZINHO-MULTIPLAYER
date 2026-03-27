@@ -1,0 +1,41 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user of the application",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "balance": { "type": "number" },
+        "role": { "type": "string", "enum": ["admin", "player"] },
+        "isApproved": { "type": "boolean" },
+        "titles": { "type": "integer", "description": "Number of tournament wins" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "isApproved"]
+    },
+    "GlobalConfig": {
+      "title": "GlobalConfig",
+      "description": "Global application settings and state",
+      "type": "object",
+      "properties": {
+        "lastResetTime": { "type": "string", "format": "date-time" },
+        "resetIntervalHours": { "type": "integer", "default": 6 }
+      },
+      "required": ["lastResetTime"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and settings"
+    },
+    "/config/global": {
+      "schema": "GlobalConfig",
+      "description": "Global tournament configuration"
+    }
+  }
+}
